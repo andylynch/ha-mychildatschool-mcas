@@ -123,25 +123,30 @@ async def test_fetch_passes_the_year_attendance_summary_through(hass):
     assert data["attendance_year"] == year_attendance
 
 
-async def test_fetch_splits_lessons_into_today_and_tomorrow(hass):
-    """Today's and tomorrow's lessons must not bleed into each other."""
+async def test_fetch_filters_lessons_to_today_and_the_next_school_day(hass):
+    """Today's and the next school day's lessons must not bleed into each other.
+
+    The next school day is not literally tomorrow - it is whichever date the
+    school's own calendar next marks as a School day, skipping weekends and
+    holidays in between.
+    """
     client = MagicMock()
     client.modules.return_value = {}
     client.attendance.return_value = AttendanceDay(day=None, periods=[])
     client.behaviour.return_value = []
+    client.attendance_year.return_value = {}
+    today_iso = date.today().isoformat()
+    next_day_iso = (date.today() + timedelta(days=3)).isoformat()
     client.behaviour_year.return_value = {
-        "calendar": {},
+        "calendar": {next_day_iso: "School day"},
         "events": [],
         "points": {},
         "year_name": None,
     }
-    client.attendance_year.return_value = {}
-    today_iso = date.today().isoformat()
-    tomorrow_iso = (date.today() + timedelta(days=1)).isoformat()
     client.timetable.return_value = [
         {"date": today_iso, "subject": "Maths"},
-        {"date": tomorrow_iso, "subject": "Art"},
-        {"date": tomorrow_iso, "subject": "Music"},
+        {"date": next_day_iso, "subject": "Art"},
+        {"date": next_day_iso, "subject": "Music"},
     ]
     client.detentions.return_value = []
     coordinator = MCASCoordinator(hass, client)
@@ -149,7 +154,8 @@ async def test_fetch_splits_lessons_into_today_and_tomorrow(hass):
     data = coordinator._fetch()
 
     assert [x["subject"] for x in data["lessons_today"]] == ["Maths"]
-    assert [x["subject"] for x in data["lessons_tomorrow"]] == ["Art", "Music"]
+    assert data["next_school_day"] == next_day_iso
+    assert [x["subject"] for x in data["lessons_next_school_day"]] == ["Art", "Music"]
 
 
 async def test_fetch_filters_behaviour_points_to_this_week(hass):

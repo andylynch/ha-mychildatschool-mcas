@@ -39,7 +39,7 @@ async def async_setup_entry(
     if modules.get("timetable", True):
         entities += [
             LessonsTodaySensor(coordinator, entry),
-            LessonsTomorrowSensor(coordinator, entry),
+            LessonsNextSchoolDaySensor(coordinator, entry),
             NextLessonSensor(coordinator, entry),
         ]
     if modules.get("reports", True):
@@ -290,23 +290,30 @@ class LessonsTodaySensor(MCASEntity):
         return {"lessons": self.coordinator.data.get("lessons_today") or []}
 
 
-class LessonsTomorrowSensor(MCASEntity):
-    """Lessons timetabled for tomorrow."""
+class LessonsNextSchoolDaySensor(MCASEntity):
+    """Lessons timetabled for the next school day.
+
+    Not literally tomorrow: on a Friday, or the day before a holiday, tomorrow
+    has no lessons at all and isn't what anyone actually wants to see.
+    """
 
     _attr_icon = "mdi:timetable"
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(self, coordinator, entry):
-        super().__init__(coordinator, entry, "lessons_tomorrow")
-        self._attr_name = "Lessons tomorrow"
+        super().__init__(coordinator, entry, "lessons_next_school_day")
+        self._attr_name = "Lessons next school day"
 
     @property
     def native_value(self) -> int:
-        return len(self.coordinator.data.get("lessons_tomorrow") or [])
+        return len(self.coordinator.data.get("lessons_next_school_day") or [])
 
     @property
     def extra_state_attributes(self) -> dict:
-        return {"lessons": self.coordinator.data.get("lessons_tomorrow") or []}
+        return {
+            "date": self.coordinator.data.get("next_school_day"),
+            "lessons": self.coordinator.data.get("lessons_next_school_day") or [],
+        }
 
 
 class NextLessonSensor(MCASEntity):
