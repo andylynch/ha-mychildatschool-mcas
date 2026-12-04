@@ -27,6 +27,7 @@ async def async_setup_entry(
         entities += [
             AttendanceTodaySensor(coordinator, entry),
             AttendancePercentSensor(coordinator, entry),
+            AttendanceYearSensor(coordinator, entry),
         ]
     if modules.get("behaviour", True):
         entities += [
@@ -127,6 +128,29 @@ class AttendancePercentSensor(MCASEntity):
             "days_recorded": len(days),
             "days": {d.day.isoformat(): d.summary for d in days},
         }
+
+
+class AttendanceYearSensor(MCASEntity):
+    """Percentage attendance for the academic year to date."""
+
+    _attr_icon = "mdi:calendar-check-outline"
+    _attr_native_unit_of_measurement = "%"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinator, entry):
+        super().__init__(coordinator, entry, "attendance_year")
+        self._attr_name = "Attendance this year"
+
+    @property
+    def native_value(self):
+        return (self.coordinator.data.get("attendance_year") or {}).get("percent")
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        year = dict(self.coordinator.data.get("attendance_year") or {})
+        year.pop("percent", None)
+        year["academic_year"] = self.coordinator.data.get("behaviour_year_name")
+        return year
 
 
 class BehaviourEventsSensor(MCASEntity):

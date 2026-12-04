@@ -17,6 +17,12 @@ EP_USER_DETAILS = "api/v1/mcas/user/details"
 EP_STUDENT_YEARS = "api/v1/mcas/homework/studentYears/{sid}"
 # tableRawData is the JSON sibling of .../table/ (which returns an HTML fragment).
 EP_ATTENDANCE = "api/v1/attendance/mcas/tableRawData/{sid}/{y}/{m}/{d}/-1"
+# Backs the portal's own "Year to Date Attendance Analysis" widget. One call for
+# the whole academic year, rather than one per day like EP_ATTENDANCE - Table5 is
+# a single pre-aggregated summary row (TotalMarks/PresentMarks/AbsentMarks/
+# UAbsentMarks/LateMarks/NotTakenMarks) that the portal itself computes its
+# Present/Absent percentages from.
+EP_ATTENDANCE_DETAIL = "api/v1/attendance/mcas/details/{sid}/{yid}/-1"
 EP_BEHAVIOUR = "api/v1/eventRecords/mcas/eventstable/{sid}/{yid}/{y}/{m}/{d}/-1"
 # The whole academic year in one JSON call, and much richer than the per-day HTML:
 #   Table  - every behaviour event (EventType, Adjustment = points, SubjectID)

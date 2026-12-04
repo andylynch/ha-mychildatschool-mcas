@@ -131,6 +131,9 @@ class MCASCoordinator(DataUpdateCoordinator):
             "attendance_pct": (
                 round(len(present) / len(recorded) * 100, 1) if recorded else None
             ),
+            # One call for the whole academic year, from the same summary row the
+            # portal's "Year to Date Attendance Analysis" widget reads.
+            "attendance_year": client.attendance_year(),
             # Recent events carry the human-readable level ("Lesson Mark 1: Above
             # Expected Attitude and Behaviour") which only the HTML view exposes.
             "behaviour_events": events,

@@ -72,3 +72,26 @@ async def test_fetch_passes_the_full_year_calendar_through(hass):
     data = coordinator._fetch()
 
     assert data["calendar"] == year_calendar
+
+
+async def test_fetch_passes_the_year_attendance_summary_through(hass):
+    """The year-to-date sensor reads this straight off the fetched data."""
+    client = MagicMock()
+    client.modules.return_value = {}
+    client.attendance.return_value = AttendanceDay(day=None, periods=[])
+    client.behaviour.return_value = []
+    client.behaviour_year.return_value = {
+        "calendar": {},
+        "events": [],
+        "points": {},
+        "year_name": None,
+    }
+    year_attendance = {"total_marks": 112, "present_marks": 99, "percent": 88.4}
+    client.attendance_year.return_value = year_attendance
+    client.timetable.return_value = []
+    client.detentions.return_value = []
+    coordinator = MCASCoordinator(hass, client)
+
+    data = coordinator._fetch()
+
+    assert data["attendance_year"] == year_attendance

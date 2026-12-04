@@ -22,6 +22,7 @@ from .const import (
     DASHBOARD_MARKER,
     DAY_STATUS,
     EP_ATTENDANCE,
+    EP_ATTENDANCE_DETAIL,
     EP_BEHAVIOUR,
     EP_BEHAVIOUR_DETAIL,
     EP_CLUBS,
@@ -301,6 +302,37 @@ class MCASClient:
         )
         rows = (data or {}).get("Table") or [] if isinstance(data, dict) else []
         return AttendanceDay(day=day, periods=rows)
+
+    def attendance_year(self) -> dict:
+        """Year-to-date attendance totals and percentage, in a single call.
+
+        `Table5` is one pre-aggregated row covering every register mark taken so
+        far this academic year - the same figures behind the portal's own "Year to
+        Date Attendance Analysis" widget - so this is far cheaper than summing
+        `attendance()` over every school day. `percent` treats Late the same way
+        `AttendanceDay.present` does (`PRESENT_MARK_SIGNS`), i.e. as in school.
+        """
+        if self.year_id is None:
+            self.load_year_id()
+        data = self._get(
+            EP_ATTENDANCE_DETAIL.format(sid=self.student_id, yid=self.year_id)
+        )
+        rows = (data or {}).get("Table5") or [] if isinstance(data, dict) else []
+        if not rows:
+            return {}
+        totals = rows[0]
+        total = totals.get("TotalMarks") or 0
+        present = totals.get("PresentMarks") or 0
+        late = totals.get("LateMarks") or 0
+        return {
+            "total_marks": total,
+            "present_marks": present,
+            "late_marks": late,
+            "authorised_absent_marks": totals.get("AbsentMarks") or 0,
+            "unauthorised_absent_marks": totals.get("UAbsentMarks") or 0,
+            "not_taken_marks": totals.get("NotTakenMarks") or 0,
+            "percent": round((present + late) / total * 100, 1) if total else None,
+        }
 
     def behaviour(self, day: date) -> list[dict]:
         """Behaviour events for one day. Returned as an HTML table, so parsed."""

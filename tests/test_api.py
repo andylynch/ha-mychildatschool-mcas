@@ -163,6 +163,76 @@ def test_behaviour_year_computes_points_and_maps_subjects(client):
 
 
 @responses.activate
+def test_attendance_year_computes_percent_from_table5(client):
+    """Percent must match what the portal's own widget shows (Present / Total)."""
+    client.student_id, client.year_id = STUDENT_ID, YEAR_ID
+    responses.add(
+        responses.POST,
+        PROXY_URL,
+        json={
+            "d": json.dumps(
+                {
+                    "Table5": [
+                        {
+                            "TotalMarks": 112,
+                            "PresentMarks": 99,
+                            "AbsentMarks": 13,
+                            "UAbsentMarks": 0,
+                            "LateMarks": 0,
+                            "NotTakenMarks": 0,
+                        }
+                    ]
+                }
+            )
+        },
+        status=200,
+    )
+    result = client.attendance_year()
+    assert result["total_marks"] == 112
+    assert result["present_marks"] == 99
+    assert result["authorised_absent_marks"] == 13
+    assert result["percent"] == 88.4
+
+
+@responses.activate
+def test_attendance_year_counts_late_as_present(client):
+    """Consistent with AttendanceDay.present, which treats Late as in school."""
+    client.student_id, client.year_id = STUDENT_ID, YEAR_ID
+    responses.add(
+        responses.POST,
+        PROXY_URL,
+        json={
+            "d": json.dumps(
+                {
+                    "Table5": [
+                        {
+                            "TotalMarks": 10,
+                            "PresentMarks": 8,
+                            "AbsentMarks": 1,
+                            "UAbsentMarks": 0,
+                            "LateMarks": 1,
+                            "NotTakenMarks": 0,
+                        }
+                    ]
+                }
+            )
+        },
+        status=200,
+    )
+    assert client.attendance_year()["percent"] == 90.0
+
+
+@responses.activate
+def test_attendance_year_with_no_data_yet_is_empty(client):
+    """Before the first day of term, Table5 has no row at all."""
+    client.student_id, client.year_id = STUDENT_ID, YEAR_ID
+    responses.add(
+        responses.POST, PROXY_URL, json={"d": json.dumps({"Table5": []})}, status=200
+    )
+    assert client.attendance_year() == {}
+
+
+@responses.activate
 def test_all_time_totals_tolerate_na(client):
     """Schools can hide a figure, in which case the API returns the string "N/A"."""
     client.student_id, client.year_id = STUDENT_ID, YEAR_ID
