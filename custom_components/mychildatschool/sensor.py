@@ -211,6 +211,8 @@ class BehaviourPointsSensor(MCASEntity):
                 "points_by_subject": {k: v for k, v in sorted(by_subject.items()) if v},
                 "events_by_type": by_type,
                 "recent": events[:10],
+                "week_events": self.coordinator.data.get("behaviour_points_week")
+                or [],
             }
         )
         return points

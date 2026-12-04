@@ -113,6 +113,15 @@ class MCASCoordinator(DataUpdateCoordinator):
 
         behaviour_year = client.behaviour_year()
         calendar = behaviour_year["calendar"]
+        # behaviour_year's events already carry a clean type/points/subject per
+        # event (the per-day HTML events above don't), so this week's slice is a
+        # filter over data already fetched, not a second source.
+        window_isos = {d.isoformat() for d in window}
+        behaviour_points_week = [
+            e
+            for e in behaviour_year["events"]
+            if (e.get("date") or "")[:10] in window_isos
+        ]
         timetable = client.timetable()
         today_iso = today.isoformat()
         tomorrow_iso = (today + timedelta(days=1)).isoformat()
@@ -143,6 +152,7 @@ class MCASCoordinator(DataUpdateCoordinator):
             # call, which is both richer and cheaper than walking days.
             "behaviour_points": behaviour_year["points"],
             "behaviour_year_events": behaviour_year["events"],
+            "behaviour_points_week": behaviour_points_week,
             "behaviour_year_name": behaviour_year["year_name"],
             # The full year, for the calendar platform to turn into holiday and
             # staff-day events - day_type/next_school_day below only need today's

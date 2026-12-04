@@ -150,3 +150,40 @@ async def test_fetch_splits_lessons_into_today_and_tomorrow(hass):
 
     assert [x["subject"] for x in data["lessons_today"]] == ["Maths"]
     assert [x["subject"] for x in data["lessons_tomorrow"]] == ["Art", "Music"]
+
+
+async def test_fetch_filters_behaviour_points_to_this_week(hass):
+    """The weekly behaviour list needs this week's events, with their point sign."""
+    client = MagicMock()
+    client.modules.return_value = {}
+    client.attendance.return_value = AttendanceDay(day=None, periods=[])
+    client.behaviour.return_value = []
+    client.attendance_year.return_value = {}
+    client.timetable.return_value = []
+    client.detentions.return_value = []
+    coordinator = MCASCoordinator(hass, client)
+    in_window = coordinator._window()[0].isoformat()
+    outside_window = (date.today() - timedelta(days=30)).isoformat()
+    client.behaviour_year.return_value = {
+        "calendar": {},
+        "year_name": None,
+        "points": {},
+        "events": [
+            {
+                "date": f"{in_window}T09:00:00",
+                "type": "Positive",
+                "points": 1,
+                "subject": "Maths",
+            },
+            {
+                "date": f"{outside_window}T09:00:00",
+                "type": "Negative",
+                "points": -1,
+                "subject": "Art",
+            },
+        ],
+    }
+
+    data = coordinator._fetch()
+
+    assert [e["subject"] for e in data["behaviour_points_week"]] == ["Maths"]
