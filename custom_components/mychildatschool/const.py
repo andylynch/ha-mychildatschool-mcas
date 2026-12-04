@@ -58,8 +58,16 @@ DAY_STATUS = {"-": "School day", "*": "Weekend", "#": "Holiday", "$": "Staff day
 
 CONF_EMAIL = "email"
 CONF_PASSWORD = "password"
+CONF_SCAN_INTERVAL_MINUTES = "scan_interval_minutes"
 
-DEFAULT_SCAN_INTERVAL = timedelta(minutes=30)
+# Attendance and behaviour points change at most a few times a day, so polling
+# every 30 minutes only adds load on the school's portal for data that has not
+# moved. Four hours gives a handful of checks across the school day while still
+# catching same-day events. Configurable per entry via the options flow.
+DEFAULT_SCAN_INTERVAL_MINUTES = 240
+MIN_SCAN_INTERVAL_MINUTES = 15
+MAX_SCAN_INTERVAL_MINUTES = 1440
+DEFAULT_SCAN_INTERVAL = timedelta(minutes=DEFAULT_SCAN_INTERVAL_MINUTES)
 # Consecutive authentication failures tolerated before asking the user to sign in
 # again. MCAS returns HTTP 200 and a rendered page for every outcome, so a blip is
 # indistinguishable from a wrong password; demanding re-auth on the first failure

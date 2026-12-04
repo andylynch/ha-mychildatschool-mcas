@@ -45,10 +45,15 @@ class MCASCoordinator(DataUpdateCoordinator):
     of calls per poll rather than one per day of the week.
     """
 
-    def __init__(self, hass: HomeAssistant, client: MCASClient) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        client: MCASClient,
+        update_interval: timedelta = DEFAULT_SCAN_INTERVAL,
+    ) -> None:
         """Set up the coordinator and the per-day caches."""
         super().__init__(
-            hass, _LOGGER, name=DOMAIN, update_interval=DEFAULT_SCAN_INTERVAL
+            hass, _LOGGER, name=DOMAIN, update_interval=update_interval
         )
         self.client = client
         self.modules: dict[str, bool] | None = None

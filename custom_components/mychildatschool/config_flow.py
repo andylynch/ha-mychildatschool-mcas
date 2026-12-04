@@ -7,10 +7,19 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession  # noqa: F401
 
 from .api import MCASAuthError, MCASClient, MCASError
-from .const import CONF_EMAIL, CONF_PASSWORD, DOMAIN
+from .const import (
+    CONF_EMAIL,
+    CONF_PASSWORD,
+    CONF_SCAN_INTERVAL_MINUTES,
+    DEFAULT_SCAN_INTERVAL_MINUTES,
+    DOMAIN,
+    MAX_SCAN_INTERVAL_MINUTES,
+    MIN_SCAN_INTERVAL_MINUTES,
+)
 
 SCHEMA = vol.Schema({vol.Required(CONF_EMAIL): str, vol.Required(CONF_PASSWORD): str})
 
@@ -101,3 +110,34 @@ class MCASConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         client = MCASClient(session, email, password)
         client.login()
         return client
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(
+        config_entry: config_entries.ConfigEntry,
+    ) -> MCASOptionsFlow:
+        """Create the options flow."""
+        return MCASOptionsFlow()
+
+
+class MCASOptionsFlow(config_entries.OptionsFlow):
+    """Let the poll interval be changed after the entry is set up."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None):
+        """Ask for the scan interval, in minutes."""
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        current = self.config_entry.options.get(
+            CONF_SCAN_INTERVAL_MINUTES, DEFAULT_SCAN_INTERVAL_MINUTES
+        )
+        schema = vol.Schema(
+            {
+                vol.Optional(CONF_SCAN_INTERVAL_MINUTES, default=current): vol.All(
+                    vol.Coerce(int),
+                    vol.Range(
+                        min=MIN_SCAN_INTERVAL_MINUTES, max=MAX_SCAN_INTERVAL_MINUTES
+                    ),
+                )
+            }
+        )
+        return self.async_show_form(step_id="init", data_schema=schema)

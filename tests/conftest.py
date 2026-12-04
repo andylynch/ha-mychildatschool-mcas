@@ -6,6 +6,18 @@ pupil name, student id, school id or credential.
 
 import pytest
 
+
+@pytest.fixture(autouse=True)
+def auto_enable_custom_integrations(enable_custom_integrations):
+    """Make custom_components importable through Home Assistant's loader.
+
+    Required by pytest-homeassistant-custom-component for any test that goes
+    through the real config/options flow machinery rather than importing the
+    integration's modules directly.
+    """
+    yield
+
+
 STUDENT_ID = 99999
 SCHOOL_ID = 88888
 YEAR_ID = 40000

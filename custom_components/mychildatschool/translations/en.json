@@ -26,5 +26,16 @@
       "already_configured": "This pupil is already configured.",
       "reauth_successful": "Re-authentication was successful."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "MyChildAtSchool",
+        "description": "How often to poll MyChildAtSchool for new attendance and behaviour data.",
+        "data": {
+          "scan_interval_minutes": "Poll interval (minutes)"
+        }
+      }
+    }
   }
 }
