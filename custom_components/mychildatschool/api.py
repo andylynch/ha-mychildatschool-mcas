@@ -478,7 +478,7 @@ class MCASClient:
             # Bounced to the login page: the session has lapsed.
             raise MCASAuthError("Session expired")
         return self._parse_timetable_html(resp.text) + self._next_week_timetable(
-            resp.text
+            resp.text, resp.url
         )
 
     @staticmethod
@@ -518,12 +518,18 @@ class MCASClient:
             break
         return lessons
 
-    def _next_week_timetable(self, html: str) -> list[dict]:
+    def _next_week_timetable(self, html: str, page_url: str) -> list[dict]:
         """Follow the week-selector's own postback to the next week in its list.
 
         The dropdown already skips weeks with no timetable - a half term is just a
         gap between two option values - so "the option after the selected one" is
         always the next week that actually has lessons, however far off that is.
+
+        Posts back to `page_url` - the GET's own final URL - rather than rebuilding
+        it from PAGE_TIMETABLE: the .aspx path redirects to an extensionless one,
+        and `requests` follows a redirected POST by replaying it as a GET, silently
+        dropping the postback and returning the current week a second time.
+
         Returns [] rather than raising on anything unexpected: a missing "next
         school day" is far better than breaking every other sensor over it.
         """
@@ -546,7 +552,7 @@ class MCASClient:
             form["__EVENTTARGET"] = _WEEK_SELECT_NAME
             form["__EVENTARGUMENT"] = ""
             form[_WEEK_SELECT_NAME] = next_value
-            resp = self._s.post(f"{BASE_URL}{PAGE_TIMETABLE}", data=form, timeout=30)
+            resp = self._s.post(page_url, data=form, timeout=30)
             if resp.status_code != 200:
                 return []
             return self._parse_timetable_html(resp.text)

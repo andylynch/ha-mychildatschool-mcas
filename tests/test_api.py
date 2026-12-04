@@ -342,6 +342,40 @@ def test_timetable_follows_the_week_selector_to_fetch_next_week_too(
 
 
 @responses.activate
+def test_timetable_posts_the_next_week_request_to_the_pages_real_url(
+    client, timetable_html_with_next_week, timetable_html_next_week
+):
+    """The postback must go where the GET actually landed, not a rebuilt path.
+
+    The real portal 302s MCSTimetable.aspx to an extensionless URL. `requests`
+    follows a redirected POST by replaying it as a GET, silently dropping the
+    postback - so posting back to the hardcoded .aspx path would, on the real
+    site, just return the current week again instead of raising here.
+    """
+    bare_url = f"{BASE_URL}/MCAS/MCSTimetable"
+    responses.add(
+        responses.GET,
+        f"{BASE_URL}/MCAS/MCSTimetable.aspx",
+        status=302,
+        headers={"Location": bare_url},
+    )
+    responses.add(
+        responses.GET,
+        bare_url,
+        body=timetable_html_with_next_week,
+        status=200,
+    )
+    responses.add(
+        responses.POST,
+        bare_url,
+        body=timetable_html_next_week,
+        status=200,
+    )
+    lessons = client.timetable()
+    assert {x["subject"] for x in lessons} == {"Maths", "Art"}
+
+
+@responses.activate
 def test_timetable_tolerates_a_broken_next_week_fetch(
     client, timetable_html_with_next_week
 ):

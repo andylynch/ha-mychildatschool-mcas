@@ -77,7 +77,10 @@ only available as an HTML fragment and are parsed with BeautifulSoup.
   button uses to also fetch whichever week comes after it - including over a
   half term, since the selector's own list already skips weeks with nothing in
   them. Without this, the next school day's lessons would read empty every
-  Friday evening, exactly when they matter most.
+  Friday evening, exactly when they matter most. The postback is sent to the
+  page's actual URL rather than a rebuilt one, because `MCSTimetable.aspx`
+  redirects to an extensionless URL and a redirected POST gets replayed as a
+  GET - silently dropping the postback and returning the current week again.
 
 ## Disclaimer
 
