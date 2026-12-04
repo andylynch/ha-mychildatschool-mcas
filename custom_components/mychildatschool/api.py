@@ -482,3 +482,61 @@ class MCASClient:
             return None
         match = re.search(r"£\s*(-?[\d,]+\.\d{2})", html)
         return float(match.group(1).replace(",", "")) if match else None
+
+
+# Statuses worth surfacing as calendar events. School days and weekends are left
+# out: a year of those would be ~190 one-day events, which is noise rather than
+# information. What is worth seeing on a calendar is when the pupil is *not* in
+# school.
+NON_SCHOOL_STATUSES = {"Holiday", "Staff day"}
+
+
+@dataclass
+class SchoolCalendarEvent:
+    """One contiguous run of calendar days sharing the same status."""
+
+    start: date
+    end: date  # Exclusive - the day after the run's last inclusive day.
+    status: str
+
+
+def events_from_calendar(calendar: dict[str, str]) -> list[SchoolCalendarEvent]:
+    """Collapse a date -> status map into the holiday/staff-day runs worth showing.
+
+    `calendar` is the per-day status map `MCASClient.calendar()` returns (ISO date
+    strings, possibly out of order or with gaps). Consecutive days sharing a status
+    worth surfacing become one event; a single Saturday or school day breaks the
+    run even if the status either side is the same.
+    """
+    events: list[SchoolCalendarEvent] = []
+    run_start: date | None = None
+    run_end: date | None = None  # The run's last day so far, inclusive.
+    run_status: str | None = None
+
+    def flush() -> None:
+        if run_status in NON_SCHOOL_STATUSES:
+            events.append(
+                SchoolCalendarEvent(
+                    start=run_start,
+                    end=run_end + _dt.timedelta(days=1),
+                    status=run_status,
+                )
+            )
+
+    for iso_day in sorted(calendar):
+        try:
+            day = date.fromisoformat(iso_day)
+        except ValueError:
+            continue
+        status = calendar[iso_day]
+        contiguous = run_end is not None and day == run_end + _dt.timedelta(days=1)
+        if contiguous and status == run_status:
+            run_end = day
+            continue
+        if run_start is not None:
+            flush()
+        run_start = run_end = day
+        run_status = status
+    if run_start is not None:
+        flush()
+    return events

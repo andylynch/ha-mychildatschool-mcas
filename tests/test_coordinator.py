@@ -1,9 +1,11 @@
 """Tests for the pieces of coordinator logic that are easy to get wrong."""
 
+from unittest.mock import MagicMock
+
 import pytest
 
 from custom_components.mychildatschool.api import AttendanceDay
-from custom_components.mychildatschool.coordinator import _period_order
+from custom_components.mychildatschool.coordinator import MCASCoordinator, _period_order
 
 
 @pytest.mark.parametrize(
@@ -48,3 +50,25 @@ def test_attendance_summary_lists_each_period():
         ],
     )
     assert day.summary == "AM: Present, PM: Late"
+
+
+async def test_fetch_passes_the_full_year_calendar_through(hass):
+    """The calendar platform needs the whole map, not just today's slice of it."""
+    client = MagicMock()
+    client.modules.return_value = {}
+    client.attendance.return_value = AttendanceDay(day=None, periods=[])
+    client.behaviour.return_value = []
+    year_calendar = {"2026-10-26": "Holiday", "2026-10-27": "Holiday"}
+    client.behaviour_year.return_value = {
+        "calendar": year_calendar,
+        "events": [],
+        "points": {},
+        "year_name": None,
+    }
+    client.timetable.return_value = []
+    client.detentions.return_value = []
+    coordinator = MCASCoordinator(hass, client)
+
+    data = coordinator._fetch()
+
+    assert data["calendar"] == year_calendar

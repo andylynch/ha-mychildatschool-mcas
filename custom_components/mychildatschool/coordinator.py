@@ -139,6 +139,10 @@ class MCASCoordinator(DataUpdateCoordinator):
             "behaviour_points": behaviour_year["points"],
             "behaviour_year_events": behaviour_year["events"],
             "behaviour_year_name": behaviour_year["year_name"],
+            # The full year, for the calendar platform to turn into holiday and
+            # staff-day events - day_type/next_school_day below only need today's
+            # slice of it, but this is the same call, already paid for.
+            "calendar": calendar,
             "day_type": calendar.get(today_iso),
             "next_school_day": next(
                 (
