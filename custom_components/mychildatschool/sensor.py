@@ -83,8 +83,9 @@ class AttendanceTodaySensor(MCASEntity):
     @property
     def native_value(self) -> str:
         day = self.coordinator.data.get("attendance_today")
-        if day is None or not day.periods:
-            # Weekends, holidays and mornings before registration all land here.
+        if day is None or day.present is None:
+            # Weekends, holidays and mornings before any register is taken all
+            # land here - including when every period so far reads "Not Taken".
             return "No data"
         return "Present" if day.present else "Not present"
 
@@ -94,6 +95,7 @@ class AttendanceTodaySensor(MCASEntity):
         if day is None:
             return {}
         return {
+            "pending": day.pending,
             "summary": day.summary,
             "periods": [
                 {

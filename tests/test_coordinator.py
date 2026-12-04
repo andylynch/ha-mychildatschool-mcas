@@ -42,6 +42,31 @@ def test_attendance_day_with_no_marks_is_unknown_not_absent():
     assert AttendanceDay(day=None, periods=[]).summary == "No data"
 
 
+def test_attendance_day_ignores_a_not_yet_taken_period():
+    """AM present, PM not yet marked must read as present, not absent.
+
+    This is the "Not present all morning" bug: PM isn't marked until the
+    afternoon, and a period still reading "Not Taken" is not an absence.
+    """
+    day = AttendanceDay(day=None, periods=[{"MarkSign": "P"}, {"MarkSign": "?"}])
+    assert day.present is True
+    assert day.pending is True
+
+
+def test_attendance_day_a_real_absence_still_wins_over_pending():
+    """A genuine absence this morning must not wait on this afternoon's PM mark."""
+    day = AttendanceDay(day=None, periods=[{"MarkSign": "A"}, {"MarkSign": "?"}])
+    assert day.present is False
+    assert day.pending is True
+
+
+def test_attendance_day_all_pending_is_unknown():
+    """Before the first register of the day is taken, there is simply no data."""
+    day = AttendanceDay(day=None, periods=[{"MarkSign": "?"}, {"MarkSign": "?"}])
+    assert day.present is None
+    assert day.pending is True
+
+
 def test_attendance_summary_lists_each_period():
     day = AttendanceDay(
         day=None,

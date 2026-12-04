@@ -68,6 +68,10 @@ only available as an HTML fragment and are parsed with BeautifulSoup.
   otherwise show a permanent £0.00 dinner balance.
 - `Attendance today` reads `No data` at weekends, during holidays and before
   morning registration. That is normal, not a failure - pair it with `School day`.
+- `Attendance today` reads `Present` as soon as the periods taken so far are all
+  present - it does not wait for the PM register to be marked before showing
+  the AM result. A `pending` attribute flags that a period is still awaiting its
+  mark, distinct from the pupil actually being marked absent.
 
 ## Disclaimer
 

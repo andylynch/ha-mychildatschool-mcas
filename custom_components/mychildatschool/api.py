@@ -34,6 +34,7 @@ from .const import (
     EP_USER_DETAILS,
     LOGIN_PATH,
     MODULE_FLAGS,
+    NOT_TAKEN_MARK_SIGN,
     PAGE_TIMETABLE,
     PRESENT_MARK_SIGNS,
     PROXY_PATH,
@@ -102,10 +103,22 @@ class AttendanceDay:
 
     @property
     def present(self) -> bool | None:
-        """True if every recorded period counts as in school. None if no marks."""
-        if not self.periods:
+        """True if every *taken* period counts as in school. None if none taken yet.
+
+        A period still marked "Not Taken" - most often the PM register before
+        lunch - must not be treated as an absence. Otherwise the pupil reads as
+        "Not present" for the whole morning on an ordinary day, which is exactly
+        backwards: nothing has happened yet, it just hasn't been confirmed.
+        """
+        taken = [p for p in self.periods if p.get("MarkSign") != NOT_TAKEN_MARK_SIGN]
+        if not taken:
             return None
-        return all(p.get("MarkSign") in PRESENT_MARK_SIGNS for p in self.periods)
+        return all(p.get("MarkSign") in PRESENT_MARK_SIGNS for p in taken)
+
+    @property
+    def pending(self) -> bool:
+        """True if some period's register has not been taken yet."""
+        return any(p.get("MarkSign") == NOT_TAKEN_MARK_SIGN for p in self.periods)
 
     @property
     def summary(self) -> str:

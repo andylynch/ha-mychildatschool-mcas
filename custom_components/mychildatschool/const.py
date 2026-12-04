@@ -84,3 +84,9 @@ AUTH_FAILURES_BEFORE_REAUTH = 3
 WEEK_LOOKBACK_DAYS = 7
 # Marks that count as the pupil being in school.
 PRESENT_MARK_SIGNS = {"P", "L"}
+# A period whose register has not been taken yet - e.g. the PM roll before it is
+# called. Confirmed via the year-to-date summary's NotTakenMarkMeaning ("Not
+# Taken" / "?"). A pending period must never read as an absence: that is what
+# made "Attendance today" show "Not present" all morning, before the PM mark
+# had even been taken.
+NOT_TAKEN_MARK_SIGN = "?"
