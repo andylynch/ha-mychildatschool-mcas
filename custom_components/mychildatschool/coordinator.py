@@ -115,7 +115,9 @@ class MCASCoordinator(DataUpdateCoordinator):
         calendar = behaviour_year["calendar"]
         timetable = client.timetable()
         today_iso = today.isoformat()
+        tomorrow_iso = (today + timedelta(days=1)).isoformat()
         lessons_today = [x for x in timetable if x.get("date") == today_iso]
+        lessons_tomorrow = [x for x in timetable if x.get("date") == tomorrow_iso]
         # No lesson times are published, only period labels, so "next" is the first
         # lesson of the next timetabled day rather than the next period from now.
         upcoming = sorted(
@@ -157,6 +159,9 @@ class MCASCoordinator(DataUpdateCoordinator):
             ),
             "timetable": timetable,
             "lessons_today": lessons_today,
+            # Tomorrow literally, not "next school day" - at a weekend or on the
+            # last day before a holiday this is correctly empty.
+            "lessons_tomorrow": lessons_tomorrow,
             "next_lesson": upcoming[0] if upcoming else None,
             "reports": client.reports() if self.modules.get("reports") else [],
             "clubs_and_trips": (

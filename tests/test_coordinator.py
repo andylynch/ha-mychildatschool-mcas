@@ -1,5 +1,6 @@
 """Tests for the pieces of coordinator logic that are easy to get wrong."""
 
+from datetime import date, timedelta
 from unittest.mock import MagicMock
 
 import pytest
@@ -95,3 +96,32 @@ async def test_fetch_passes_the_year_attendance_summary_through(hass):
     data = coordinator._fetch()
 
     assert data["attendance_year"] == year_attendance
+
+
+async def test_fetch_splits_lessons_into_today_and_tomorrow(hass):
+    """Today's and tomorrow's lessons must not bleed into each other."""
+    client = MagicMock()
+    client.modules.return_value = {}
+    client.attendance.return_value = AttendanceDay(day=None, periods=[])
+    client.behaviour.return_value = []
+    client.behaviour_year.return_value = {
+        "calendar": {},
+        "events": [],
+        "points": {},
+        "year_name": None,
+    }
+    client.attendance_year.return_value = {}
+    today_iso = date.today().isoformat()
+    tomorrow_iso = (date.today() + timedelta(days=1)).isoformat()
+    client.timetable.return_value = [
+        {"date": today_iso, "subject": "Maths"},
+        {"date": tomorrow_iso, "subject": "Art"},
+        {"date": tomorrow_iso, "subject": "Music"},
+    ]
+    client.detentions.return_value = []
+    coordinator = MCASCoordinator(hass, client)
+
+    data = coordinator._fetch()
+
+    assert [x["subject"] for x in data["lessons_today"]] == ["Maths"]
+    assert [x["subject"] for x in data["lessons_tomorrow"]] == ["Art", "Music"]

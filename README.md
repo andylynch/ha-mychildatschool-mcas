@@ -22,6 +22,7 @@ as a calendar entity.
 | `Dinner balance` | Dinner money credit balance (GBP) |
 | `School day` | Whether today is a `School day`, `Weekend`, `Holiday` or `Staff day`, per the school's own calendar, plus the next school day |
 | `Lessons today` | Number of timetabled lessons today, with subject, class and teacher as attributes |
+| `Lessons tomorrow` | Number of timetabled lessons tomorrow, with subject, class and teacher as attributes |
 | `Next lesson` | Subject of the next timetabled lesson, with day, period, class and teacher |
 | `Reports` | School reports available to view |
 | `Clubs and trips` | Clubs and trips the pupil is enrolled on |

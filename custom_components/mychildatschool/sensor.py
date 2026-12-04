@@ -39,6 +39,7 @@ async def async_setup_entry(
     if modules.get("timetable", True):
         entities += [
             LessonsTodaySensor(coordinator, entry),
+            LessonsTomorrowSensor(coordinator, entry),
             NextLessonSensor(coordinator, entry),
         ]
     if modules.get("reports", True):
@@ -283,6 +284,25 @@ class LessonsTodaySensor(MCASEntity):
     @property
     def extra_state_attributes(self) -> dict:
         return {"lessons": self.coordinator.data.get("lessons_today") or []}
+
+
+class LessonsTomorrowSensor(MCASEntity):
+    """Lessons timetabled for tomorrow."""
+
+    _attr_icon = "mdi:timetable"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinator, entry):
+        super().__init__(coordinator, entry, "lessons_tomorrow")
+        self._attr_name = "Lessons tomorrow"
+
+    @property
+    def native_value(self) -> int:
+        return len(self.coordinator.data.get("lessons_tomorrow") or [])
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        return {"lessons": self.coordinator.data.get("lessons_tomorrow") or []}
 
 
 class NextLessonSensor(MCASEntity):
