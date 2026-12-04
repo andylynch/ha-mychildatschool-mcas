@@ -6,7 +6,8 @@
 
 Home Assistant integration for the [MyChildAtSchool](https://www.mychildatschool.com)
 parent portal (Bromcom MCAS), exposing your child's attendance, behaviour,
-detentions and dinner balance as sensors.
+detentions and dinner balance as sensors, plus the school's academic calendar
+as a calendar entity.
 
 ## Sensors
 
@@ -24,11 +25,24 @@ detentions and dinner balance as sensors.
 | `Reports` | School reports available to view |
 | `Clubs and trips` | Clubs and trips the pupil is enrolled on |
 
+## Calendar
+
+`School calendar` is a calendar entity (not a sensor) listing the school's
+`Holiday` and `Staff day` runs for the current academic year, so half-terms and
+INSET days show up directly on HA's calendar dashboard card and in automations.
+School days and weekends are left out on purpose - a year of those would be
+~190 one-day events, which is noise rather than information.
+
 ## Installation
 
 Add this repository as a custom repository in HACS, install, restart Home
 Assistant, then add **MyChildAtSchool (MCAS)** from
 *Settings → Devices & Services* and sign in with your parent portal account.
+
+Polling defaults to every 4 hours - attendance and behaviour points don't
+change more often than that. Change it any time from *Settings → Devices &
+Services → MyChildAtSchool → Configure*, without editing anything or
+re-adding the integration.
 
 ## How it works
 
