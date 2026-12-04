@@ -293,6 +293,75 @@ def test_timetable_prefers_title_attributes(client, timetable_html):
 
 
 @responses.activate
+def test_timetable_with_no_next_week_on_offer_makes_no_extra_request(
+    client, timetable_html
+):
+    """The last week the selector offers must not trigger a postback at all.
+
+    `responses` raises ConnectionError on any request it wasn't told to expect,
+    so simply not registering a POST here is the assertion that none is made.
+    """
+    responses.add(
+        responses.GET,
+        f"{BASE_URL}/MCAS/MCSTimetable.aspx",
+        body=timetable_html,
+        status=200,
+    )
+    lessons = client.timetable()
+    assert len(lessons) == 4
+
+
+@responses.activate
+def test_timetable_follows_the_week_selector_to_fetch_next_week_too(
+    client, timetable_html_with_next_week, timetable_html_next_week
+):
+    """Next week's lessons must come through the same postback the dropdown uses.
+
+    This is what makes "next school day" and "next lesson" work on a Friday
+    evening: the plain GET only ever covers the currently-displayed week.
+    """
+    responses.add(
+        responses.GET,
+        f"{BASE_URL}/MCAS/MCSTimetable.aspx",
+        body=timetable_html_with_next_week,
+        status=200,
+    )
+    responses.add(
+        responses.POST,
+        f"{BASE_URL}/MCAS/MCSTimetable.aspx",
+        body=timetable_html_next_week,
+        status=200,
+    )
+    lessons = client.timetable()
+    subjects = {x["subject"] for x in lessons}
+    assert subjects == {"Maths", "Art"}
+    post_request = responses.calls[-1].request
+    posted = dict(x.split("=") for x in post_request.body.split("&"))
+    assert posted["__EVENTTARGET"] == "ctl00%24MainContent%24SelectWeek"
+    assert posted["ctl00%24MainContent%24SelectWeek"] == "21%2F09%2F2026"
+
+
+@responses.activate
+def test_timetable_tolerates_a_broken_next_week_fetch(
+    client, timetable_html_with_next_week
+):
+    """This week's lessons must still come back even if the postback fails."""
+    responses.add(
+        responses.GET,
+        f"{BASE_URL}/MCAS/MCSTimetable.aspx",
+        body=timetable_html_with_next_week,
+        status=200,
+    )
+    responses.add(
+        responses.POST,
+        f"{BASE_URL}/MCAS/MCSTimetable.aspx",
+        status=500,
+    )
+    lessons = client.timetable()
+    assert {x["subject"] for x in lessons} == {"Maths"}
+
+
+@responses.activate
 def test_modules_parses_string_booleans(client):
     """Flags come back as the strings "True"/"False" with inconsistent casing."""
     responses.add(

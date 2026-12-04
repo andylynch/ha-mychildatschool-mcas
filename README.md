@@ -72,6 +72,12 @@ only available as an HTML fragment and are parsed with BeautifulSoup.
   present - it does not wait for the PM register to be marked before showing
   the AM result. A `pending` attribute flags that a period is still awaiting its
   mark, distinct from the pupil actually being marked absent.
+- The timetable page only ever renders one week at a time, so `Lessons next
+  school day` follows the same week-selector postback the portal's own "Next >"
+  button uses to also fetch whichever week comes after it - including over a
+  half term, since the selector's own list already skips weeks with nothing in
+  them. Without this, the next school day's lessons would read empty every
+  Friday evening, exactly when they matter most.
 
 ## Disclaimer
 

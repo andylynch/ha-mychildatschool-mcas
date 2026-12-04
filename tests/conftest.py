@@ -72,9 +72,16 @@ def behaviour_html() -> str:
 
 @pytest.fixture
 def timetable_html() -> str:
-    """A week grid. Cell text is ellipsised; the `title` attributes are canonical."""
+    """A week grid, on the last week the week-selector offers - no next week to fetch.
+
+    Cell text is ellipsised; the `title` attributes are canonical.
+    """
     return """
-    <html><body><table>
+    <html><body><form>
+      <select name="ctl00$MainContent$SelectWeek">
+        <option value="14/09/2026" selected="selected">Week 1 - 14/09/2026</option>
+      </select>
+    <table>
       <tr><th>Monday14th Sep</th><th>Tuesday15th Sep</th></tr>
       <tr>
         <td><div>Tutor</div><div title="Example High School">Example Hig...</div>
@@ -91,6 +98,44 @@ def timetable_html() -> str:
         <td><div>1</div><div title="Example High School">Example Hig...</div>
             <div title="Drama">Drama</div><div title="7y/Dr1">7y/Dr1</div>
             <div title="Mr Example">Mr Example</div></td>
+      </tr>
+    </table></form></body></html>
+    """
+
+
+@pytest.fixture
+def timetable_html_with_next_week() -> str:
+    """This week's grid, where the week-selector has a next week on offer."""
+    return """
+    <html><body><form>
+      <input type="hidden" name="__VIEWSTATE" value="abc123" />
+      <input type="hidden" name="__VIEWSTATEGENERATOR" value="F50534A4" />
+      <input type="hidden" name="__EVENTVALIDATION" value="xyz789" />
+      <select name="ctl00$MainContent$SelectWeek">
+        <option value="14/09/2026" selected="selected">Week 1 - 14/09/2026</option>
+        <option value="21/09/2026">Week 2 - 21/09/2026</option>
+      </select>
+    <table>
+      <tr><th>Monday14th Sep</th></tr>
+      <tr>
+        <td><div>1</div><div title="Example High School">Example Hig...</div>
+            <div title="Maths">Maths</div><div title="7y/Ma1">7y/Ma1</div>
+            <div title="Mr Example">Mr Example</div></td>
+      </tr>
+    </table></form></body></html>
+    """
+
+
+@pytest.fixture
+def timetable_html_next_week() -> str:
+    """The grid the week-selector's postback returns for the following week."""
+    return """
+    <html><body><table>
+      <tr><th>Monday21st Sep</th></tr>
+      <tr>
+        <td><div>1</div><div title="Example High School">Example Hig...</div>
+            <div title="Art">Art</div><div title="7y/Ar1">7y/Ar1</div>
+            <div title="Mrs Example">Mrs Example</div></td>
       </tr>
     </table></body></html>
     """

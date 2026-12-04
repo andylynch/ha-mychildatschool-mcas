@@ -51,6 +51,9 @@ _VALUE_RE = re.compile(r'value="([^"]*)"', re.I)
 _STUDENT_NAME_RE = re.compile(r'id="[^"]*StudentName[^"]*"[^>]*>([^<]{2,80})', re.I)
 _MASTER_VAR_RE = re.compile(r"var\s+(master_[A-Za-z]+)\s*=\s*\"?([^\";\n]{0,80})")
 
+# The timetable page's week-selector dropdown, which switching weeks posts back to.
+_WEEK_SELECT_NAME = "ctl00$MainContent$SelectWeek"
+
 
 _DAY_HEADER_RE = re.compile(
     r"([A-Z][a-z]+)\s*(\d{1,2})(?:st|nd|rd|th)?\s*([A-Z][a-z]{2})"
@@ -457,18 +460,30 @@ class MCASClient:
         return out
 
     def timetable(self) -> list[dict]:
-        """Parse the rendered weekly timetable grid.
+        """Parse the rendered timetable grid for this week and the one after it.
 
         There is no API route for this - MCSTimetable.aspx is server-rendered - so
         the grid is read from the page. Each cell is a stack of divs (period, school,
         subject, class, teacher) whose `title` attributes hold the untruncated text,
         which is what gets used; the visible text is ellipsised.
+
+        A plain GET only ever returns whichever week the portal currently considers
+        "this week" - switching weeks is a WebForms postback through a week-selector
+        dropdown, not a URL parameter. Without it, "next school day" and "next lesson"
+        go empty every Friday evening, which is exactly the moment they matter most:
+        the next school day falls in a week that was never fetched.
         """
         resp = self._s.get(f"{BASE_URL}{PAGE_TIMETABLE}", timeout=30)
         if "MCSParentLogin" in resp.url:
             # Bounced to the login page: the session has lapsed.
             raise MCASAuthError("Session expired")
-        soup = BeautifulSoup(resp.text, "html.parser")
+        return self._parse_timetable_html(resp.text) + self._next_week_timetable(
+            resp.text
+        )
+
+    @staticmethod
+    def _parse_timetable_html(html: str) -> list[dict]:
+        soup = BeautifulSoup(html, "html.parser")
         lessons: list[dict] = []
         for table in soup.find_all("table"):
             headers = [th.get_text(" ", strip=True) for th in table.find_all("th")]
@@ -502,6 +517,42 @@ class MCASClient:
                     )
             break
         return lessons
+
+    def _next_week_timetable(self, html: str) -> list[dict]:
+        """Follow the week-selector's own postback to the next week in its list.
+
+        The dropdown already skips weeks with no timetable - a half term is just a
+        gap between two option values - so "the option after the selected one" is
+        always the next week that actually has lessons, however far off that is.
+        Returns [] rather than raising on anything unexpected: a missing "next
+        school day" is far better than breaking every other sensor over it.
+        """
+        try:
+            soup = BeautifulSoup(html, "html.parser")
+            select = soup.find("select", attrs={"name": _WEEK_SELECT_NAME})
+            if select is None:
+                return []
+            options = select.find_all("option")
+            current = next((o for o in options if o.has_attr("selected")), None)
+            if current is None:
+                return []
+            index = options.index(current)
+            if index + 1 >= len(options):
+                return []
+            next_value = options[index + 1].get("value")
+            if not next_value:
+                return []
+            form = self._hidden_fields(html)
+            form["__EVENTTARGET"] = _WEEK_SELECT_NAME
+            form["__EVENTARGUMENT"] = ""
+            form[_WEEK_SELECT_NAME] = next_value
+            resp = self._s.post(f"{BASE_URL}{PAGE_TIMETABLE}", data=form, timeout=30)
+            if resp.status_code != 200:
+                return []
+            return self._parse_timetable_html(resp.text)
+        except Exception:  # a missing next week must never break every other sensor
+            _LOGGER.debug("Could not fetch next week's timetable", exc_info=True)
+            return []
 
     def reports(self) -> list[dict]:
         """School reports published to the parent."""
